@@ -70,9 +70,13 @@ class Tree : IGrid<Node> {
                 operations.Add(Operation.MOVE_TO_ADJACENT);
                 continue;
             }
-            int[] connections = [.. current.Connections.Where(it => it != next.Id)];
+            var connections = current.Connections
+                    .Where(it => it != next.Id)
+                    .Select(it => nodes[it])
+                    .OrderByDescending(it => it.Connections.Count)
+                    .ToArray();
             for (var j = 0; j < connections.Length; j++) {
-                int id = connections[j];
+                int id = connections[j].Id;
                 operations.Add(Operation.DESTROY_NODE + id);
                 operations.Add(Operation.MOVE_TO_ADJACENT);
                 if (j == connections.Length - 1) {
@@ -141,13 +145,6 @@ interface IGrid<T> {
 }
 
 static class Debug {
-    /// Reads line from Console and also writes it to Console.Error
-    public static string? ReadLine() {
-        string? line = Console.ReadLine();
-        Console.Error.WriteLine(line);
-        return line;
-    }
-
     public static void WriteLine(object line) {
         Console.ForegroundColor = ConsoleColor.Red;
         Console.Error.WriteLine(line);
