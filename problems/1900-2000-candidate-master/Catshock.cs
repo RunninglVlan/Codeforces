@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
@@ -41,7 +40,6 @@ class Tree : IGrid<Node> {
         PrintTree(1);
     }
 
-    /// Created with Claude help
     void PrintTree(int current, int parent = -1, string prefix = "", bool isRoot = true, bool isLast = true) {
         if (isRoot) {
             Debug.WriteLine(current);
@@ -58,7 +56,6 @@ class Tree : IGrid<Node> {
         }
     }
 
-    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
     public void FindPath(int startId, int endId, out List<string> operations) {
         var start = nodes[startId];
         var path = pathfinding.Path(start, nodes[endId])!;
