@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
@@ -38,9 +39,23 @@ class Tree : IGrid<Node> {
         }
     }
 
-    public void FindPath(int start, int end, out List<string> operations) {
-        var path = pathfinding.Path(nodes[start], nodes[end])!;
-        operations = [Operation.MOVE_TO_ADJACENT];
+    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
+    public void FindPath(int startId, int endId, out List<string> operations) {
+        var start = nodes[startId];
+        var path = pathfinding.Path(start, nodes[endId])!;
+        operations = [];
+        for (var i = 0; i < path.Count - 1; i++) {
+            var current = path[i];
+            var next = path[i + 1];
+            if (current.Connections.Count == 1) {
+                operations.Add(Operation.MOVE_TO_ADJACENT);
+                continue;
+            }
+            foreach (int id in current.Connections.Where(it => it != next.Id)) {
+                operations.Add(Operation.DESTROY_NODE + id);
+            }
+            operations.Add(Operation.MOVE_TO_ADJACENT);
+        }
     }
 
     IEnumerable<Node> IGrid<Node>.Next(Node current) {
@@ -54,7 +69,7 @@ record Node(int Id) {
 
 static class Operation {
     public const string MOVE_TO_ADJACENT = "1";
-    public const string DESTROY_NODE = "2";
+    public const string DESTROY_NODE = "2 ";
 }
 
 class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
@@ -67,7 +82,7 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
         visited.Add(start);
         while (queue.TryDequeue(out var current)) {
             if (current.reference.Equals(end)) {
-                return Reconstruct(startNode, current);
+                return Reconstruct(current);
             }
             foreach (var next in grid.Next(current.reference)) {
                 if (!visited.Add(next)) {
@@ -79,11 +94,11 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
         return null;
     }
 
-    static List<T> Reconstruct(Node start, Node end) {
+    static List<T> Reconstruct(Node end) {
         var path = new List<T>();
         var current = end;
-        while (current != start) {
-            path.Add(current!.reference);
+        while (current != null) {
+            path.Add(current.reference);
             current = current.parent;
         }
         path.Reverse();
