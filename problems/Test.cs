@@ -150,13 +150,30 @@ class Tree : IGrid<Node> {
     }
 
     public void Read() {
-        Debug.WriteLine("nodes");
         for (var _ = 0; _ < nodes.Count - 1; _++) {
-            string[] edge = Debug.ReadLine()!.Split(' ');
+            string[] edge = Console.ReadLine()!.Split(' ');
             int u = Math.Clamp(int.Parse(edge.First()), 1, nodes.Count);
             int v = Math.Clamp(int.Parse(edge.Last()), 1, nodes.Count);
             nodes[u].Connections.Add(v);
             nodes[v].Connections.Add(u);
+        }
+        PrintTree(1);
+    }
+
+    /// Created with Claude help
+    void PrintTree(int current, int parent = -1, string prefix = "", bool isRoot = true, bool isLast = true) {
+        if (isRoot) {
+            Debug.WriteLine(current);
+        } else {
+            string currentLines = isLast ? "└─ " : "├─ ";
+            Debug.WriteLine($"{prefix}{currentLines}{current}");
+        }
+        int[] children = [.. nodes[current].Connections.Where(it => it != parent)];
+        string childLines = isLast ? "   " : "│  ";
+        string childPrefix = isRoot ? "" : $"{prefix}{childLines}";
+        for (var i = 0; i < children.Length; i++) {
+            bool isLastChild = i == children.Length - 1;
+            PrintTree(children[i], current, childPrefix, isRoot: false, isLastChild);
         }
     }
 
@@ -254,7 +271,7 @@ static class Debug {
         return line;
     }
 
-    public static void WriteLine(string line) {
+    public static void WriteLine(object line) {
         Console.ForegroundColor = ConsoleColor.Red;
         Console.Error.WriteLine(line);
         Console.ResetColor();
