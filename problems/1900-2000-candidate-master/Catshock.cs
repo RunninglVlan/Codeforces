@@ -51,10 +51,16 @@ class Tree : IGrid<Node> {
                 operations.Add(Operation.MOVE_TO_ADJACENT);
                 continue;
             }
-            foreach (int id in current.Connections.Where(it => it != next.Id)) {
+            int[] connections = [.. current.Connections.Where(it => it != next.Id)];
+            for (var j = 0; j < connections.Length; j++) {
+                int id = connections[j];
                 operations.Add(Operation.DESTROY_NODE + id);
+                operations.Add(Operation.MOVE_TO_ADJACENT);
+                if (j == connections.Length - 1) {
+                    continue;
+                }
+                operations.Add(Operation.MOVE_TO_ADJACENT);
             }
-            operations.Add(Operation.MOVE_TO_ADJACENT);
         }
     }
 
