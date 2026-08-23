@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
+// Interactive
 // https://codeforces.com/contest/2001/problem/C
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 200);
 for (var _ = 0; _ < tests; _++) {
