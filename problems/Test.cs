@@ -1,33 +1,131 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 
 const string testCase = """
-                        4
-                        5
-                        1 2
-                        2 3
-                        1 5
-                        5 4
+                        10000
                         2
                         1 2
-                        4
-                        1 2
+                        3
+                        2 1
                         1 3
-                        1 4
-                        6
+                        3
                         1 2
+                        2 3
+                        3
+                        1 3
+                        2 3
+                        4
+                        2 1
+                        3 1
+                        1 4
+                        4
+                        3 1
+                        1 2
+                        2 4
+                        4
+                        2 1
                         1 3
                         3 4
+                        4
+                        2 1
+                        1 4
+                        3 4
+                        4
+                        3 2
+                        2 1
+                        1 4
+                        4
+                        1 2
+                        3 2
+                        2 4
+                        4
+                        1 2
+                        2 3
+                        3 4
+                        4
+                        1 2
+                        2 4
+                        3 4
+                        4
+                        2 3
+                        3 1
+                        1 4
+                        4
+                        1 3
+                        3 2
+                        2 4
+                        4
+                        1 3
+                        2 3
+                        3 4
+                        4
+                        1 3
+                        2 4
+                        3 4
+                        4
+                        2 4
+                        3 1
+                        1 4
+                        4
+                        1 4
+                        3 2
+                        2 4
+                        4
+                        1 4
+                        2 3
+                        3 4
+                        4
+                        1 4
+                        2 4
+                        3 4
+                        5
+                        2 1
+                        3 1
+                        4 1
+                        1 5
+                        5
+                        3 1
+                        4 1
+                        1 2
+                        2 5
+                        5
+                        2 1
+                        4 1
+                        1 3
+                        3 5
+                        5
+                        2 1
+                        3 1
+                        1 4
                         4 5
-                        4 6
+                        5
+                        2 1
+                        3 1
+                        1 5
+                        4 5
+                        5
+                        3 1
+                        4 2
+                        2 1
+                        1 5
+                        5
+                        3 1
+                        1 2
+                        4 2
+                        2 5
+                        5
+                        4 1
+                        ...
                         """;
 Console.SetIn(new StringReader(testCase));
 
 // https://codeforces.com/contest/2154/problem/D
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
-for (var _ = 0; _ < tests; _++) {
+for (var i = 0; i < tests; i++) {
+    Debug.WriteLine($"test case {i + 1}");
     int treeSize = Math.Clamp(int.Parse(Console.ReadLine()!), 2, 200_000);
     var tree = new Tree(treeSize);
     tree.Read();
@@ -52,8 +150,9 @@ class Tree : IGrid<Node> {
     }
 
     public void Read() {
+        Debug.WriteLine("nodes");
         for (var _ = 0; _ < nodes.Count - 1; _++) {
-            string[] edge = Console.ReadLine()!.Split(' ');
+            string[] edge = Debug.ReadLine()!.Split(' ');
             int u = Math.Clamp(int.Parse(edge.First()), 1, nodes.Count);
             int v = Math.Clamp(int.Parse(edge.Last()), 1, nodes.Count);
             nodes[u].Connections.Add(v);
@@ -61,9 +160,33 @@ class Tree : IGrid<Node> {
         }
     }
 
-    public void FindPath(int start, int end, out List<string> operations) {
-        var path = pathfinding.Path(nodes[start], nodes[end])!;
-        operations = [Operation.MOVE_TO_ADJACENT];
+    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
+    public void FindPath(int startId, int endId, out List<string> operations) {
+        var start = nodes[startId];
+        var path = pathfinding.Path(start, nodes[endId])!;
+        Debug.WriteLine($"path: {string.Join(", ", path.Select(it => it.Id))}");
+        operations = [];
+        for (var i = 0; i < path.Count - 1; i++) {
+            var current = path[i];
+            var next = path[i + 1];
+            if (current.Connections.Count == 1) {
+                operations.Add(Operation.MOVE_TO_ADJACENT);
+                continue;
+            }
+            int[] connections = [.. current.Connections.Where(it => it != next.Id)];
+            for (var j = 0; j < connections.Length; j++) {
+                int id = connections[j];
+                operations.Add(Operation.DESTROY_NODE + id);
+                operations.Add(Operation.MOVE_TO_ADJACENT);
+                if (j == connections.Length - 1) {
+                    continue;
+                }
+                // i can do this only when connected nodes don't have any more connections
+                // so first i need to cut their other connections
+                // i need to print the tree
+                operations.Add(Operation.MOVE_TO_ADJACENT);
+            }
+        }
     }
 
     IEnumerable<Node> IGrid<Node>.Next(Node current) {
@@ -77,7 +200,7 @@ record Node(int Id) {
 
 static class Operation {
     public const string MOVE_TO_ADJACENT = "1";
-    public const string DESTROY_NODE = "2";
+    public const string DESTROY_NODE = "2 ";
 }
 
 class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
@@ -90,7 +213,7 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
         visited.Add(start);
         while (queue.TryDequeue(out var current)) {
             if (current.reference.Equals(end)) {
-                return Reconstruct(startNode, current);
+                return Reconstruct(current);
             }
             foreach (var next in grid.Next(current.reference)) {
                 if (!visited.Add(next)) {
@@ -102,11 +225,11 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
         return null;
     }
 
-    static List<T> Reconstruct(Node start, Node end) {
+    static List<T> Reconstruct(Node end) {
         var path = new List<T>();
         var current = end;
-        while (current != start) {
-            path.Add(current!.reference);
+        while (current != null) {
+            path.Add(current.reference);
             current = current.parent;
         }
         path.Reverse();
@@ -121,4 +244,19 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
 
 interface IGrid<T> {
     IEnumerable<T> Next(T current);
+}
+
+static class Debug {
+    /// Reads line from Console and also writes it to Console.Error
+    public static string? ReadLine() {
+        string? line = Console.ReadLine();
+        Console.Error.WriteLine(line);
+        return line;
+    }
+
+    public static void WriteLine(string line) {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.Error.WriteLine(line);
+        Console.ResetColor();
+    }
 }
