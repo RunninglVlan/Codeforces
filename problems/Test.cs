@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 
@@ -160,7 +159,6 @@ class Tree : IGrid<Node> {
         PrintTree(1);
     }
 
-    /// Created with Claude help
     void PrintTree(int current, int parent = -1, string prefix = "", bool isRoot = true, bool isLast = true) {
         if (isRoot) {
             Debug.WriteLine(current);
@@ -177,7 +175,6 @@ class Tree : IGrid<Node> {
         }
     }
 
-    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
     public void FindPath(int startId, int endId, out List<string> operations) {
         var start = nodes[startId];
         var path = pathfinding.Path(start, nodes[endId])!;
@@ -188,20 +185,27 @@ class Tree : IGrid<Node> {
             var next = path[i + 1];
             if (current.Connections.Count == 1) {
                 operations.Add(Operation.MOVE_TO_ADJACENT);
+                Debug.WriteLine($"moved to {current.Connections.First()}");
                 continue;
             }
-            int[] connections = [.. current.Connections.Where(it => it != next.Id)];
+            var connections = current.Connections
+                    .Where(it => it != next.Id)
+                    .Select(it => nodes[it])
+                    .OrderByDescending(it => it.Connections.Count)
+                    .ToArray();
             for (var j = 0; j < connections.Length; j++) {
-                int id = connections[j];
+                int id = connections[j].Id;
                 operations.Add(Operation.DESTROY_NODE + id);
+                Debug.WriteLine($"destroyed {id}");
                 operations.Add(Operation.MOVE_TO_ADJACENT);
+                Debug.WriteLine("moved to ?");
                 if (j == connections.Length - 1) {
                     continue;
                 }
                 // i can do this only when connected nodes don't have any more connections
                 // so first i need to cut their other connections
-                // i need to print the tree
                 operations.Add(Operation.MOVE_TO_ADJACENT);
+                Debug.WriteLine($"returned to {current.Id}");
             }
         }
     }
