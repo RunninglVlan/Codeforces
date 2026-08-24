@@ -133,7 +133,7 @@ class Trees : ISearchSpace<TreeState> {
         foreach (int id in current.Nodes.Keys.Where(id => id != location.Id && id != current.Path.Last())) {
             var next = current.Destroy(id);
             var target = next.Nodes[next.Path.Last()];
-            if (pathfinding.Path(next.Locations.First(), target, next) == null) {
+            if (!pathfinding.HasPath(next.Locations.First(), target, next)) {
                 continue;
             }
             yield return next;
@@ -197,6 +197,25 @@ class Pathfinding<T> where T : IEquatable<T> {
         }
         path.Reverse();
         return path;
+    }
+
+    public bool HasPath(T start, T end, IGrid<T> grid) {
+        queue.Clear();
+        visited.Clear();
+        queue.Enqueue(new Node(start));
+        visited.Add(start);
+        while (queue.TryDequeue(out var current)) {
+            if (current.reference.Equals(end)) {
+                return true;
+            }
+            foreach (var next in grid.Next(current.reference)) {
+                if (!visited.Add(next)) {
+                    continue;
+                }
+                queue.Enqueue(new Node(next) { parent = current });
+            }
+        }
+        return false;
     }
 
     class Node(T reference) {
