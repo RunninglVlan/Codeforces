@@ -6,7 +6,7 @@ using System.Linq;
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
 var trees = new Trees();
 for (var i = 0; i < tests; i++) {
-    Debug.WriteLine($"test case {i + 1}");
+    Debug.Log($"test case {i + 1}");
     trees.ReadStartState();
     var operations = trees.FindBestPath();
     Console.WriteLine(operations.Count);
@@ -47,10 +47,10 @@ class TreeState : IState<TreeState>, IGrid<Node> {
 
     void PrintTree(int current, int parent = -1, string prefix = "", bool isRoot = true, bool isLast = true) {
         if (isRoot) {
-            Debug.WriteLine(current);
+            Debug.Log(current);
         } else {
             string currentLines = isLast ? "└─ " : "├─ ";
-            Debug.WriteLine($"{prefix}{currentLines}{current}");
+            Debug.Log($"{prefix}{currentLines}{current}");
         }
         int[] children = [.. Nodes[current].Connections.Where(it => it != parent)];
         string childLines = isLast ? "   " : "│  ";
@@ -261,7 +261,7 @@ interface IState<in T> where T : IState<T> {
 }
 
 static class Debug {
-    public static void WriteLine(object line) {
+    public static void Log(object line) {
         Console.ForegroundColor = ConsoleColor.Red;
         Console.Error.WriteLine(line);
         Console.ResetColor();
