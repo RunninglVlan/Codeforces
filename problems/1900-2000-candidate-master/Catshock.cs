@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
@@ -17,7 +18,7 @@ for (var i = 0; i < tests; i++) {
 
 class TreeState : IState<TreeState>, IGrid<Node> {
     public Dictionary<int, Node> Nodes { get; }
-    public List<int> LocationIds { get; } = [];
+    public HashSet<int> LocationIds { get; } = [];
     public IEnumerable<Node> Locations => LocationIds.Select(it => Nodes[it]);
     public List<string> Operations { get; }
     public int[] Path { get; set; } = null!;
@@ -38,7 +39,7 @@ class TreeState : IState<TreeState>, IGrid<Node> {
             node.Connections.AddRange(it.Value.Connections);
             return node;
         });
-        LocationIds.AddRange(state.LocationIds);
+        LocationIds.UnionWith(state.LocationIds);
         Operations = [.. state.Operations];
         Path = state.Path;
     }
@@ -69,8 +70,7 @@ class TreeState : IState<TreeState>, IGrid<Node> {
         var next = new TreeState(this);
         next.Operations.Add(Operation.MOVE_TO_ADJACENT);
         next.LocationIds.Clear();
-        var location = next.Nodes[LocationIds.First()];
-        next.LocationIds.AddRange(location.Connections);
+        next.LocationIds.UnionWith(LocationIds.SelectMany(it => next.Nodes[it].Connections));
         return next;
     }
 
@@ -117,20 +117,20 @@ class Trees : ISearchSpace<TreeState> {
         return statePathfinding.FindBest(startState)!.Operations;
     }
 
+    [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
     public IEnumerable<TreeState> Next(TreeState current) {
-        if (OneLocationWithConnections() || AllLocationsAreLeaves()) {
+        if (current.Locations.Any(it => it.Connections.Count > 0)) {
             yield return current.MoveToConnections();
         }
         // can't destroy 2 times in a row
         if (current.Operations.Count > 0 && current.Operations.Last().StartsWith(Operation.DESTROY_NODE)) {
             yield break;
         }
-        // can't destroy if cat is at ambiguous location
-        if (current.LocationIds.Count > 1) {
-            yield break;
-        }
-        var location = current.Locations.First();
-        foreach (int id in current.Nodes.Keys.Where(id => id != location.Id && id != current.Path.Last())) {
+        foreach (int id in current.Nodes.Keys) {
+            // ignore ambiguous locations
+            if (current.LocationIds.Contains(id) || id == current.Path.Last()) {
+                continue;
+            }
             var next = current.Destroy(id);
             var target = next.Nodes[next.Path.Last()];
             if (!pathfinding.HasPath(next.Locations.First(), target, next)) {
@@ -138,13 +138,6 @@ class Trees : ISearchSpace<TreeState> {
             }
             yield return next;
         }
-        yield break;
-
-        bool OneLocationWithConnections() => current.LocationIds.Count == 1
-                && current.Locations.First().Connections.Count > 0;
-
-        bool AllLocationsAreLeaves() => current.LocationIds.Count > 0
-                && current.Locations.All(it => it.Connections.Count == 1);
     }
 
     public bool HasReachedEnd(TreeState state) {
