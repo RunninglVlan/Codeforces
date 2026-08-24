@@ -18,6 +18,7 @@ for (var i = 0; i < tests; i++) {
 class TreeState : IState<TreeState> {
     public Dictionary<int, Node> Nodes { get; }
     public List<int> LocationIds { get; } = [];
+    public IEnumerable<Node> Locations => LocationIds.Select(it => Nodes[it]);
     public List<string> Operations { get; }
     public List<Node> Path { get; set; } = null!;
 
@@ -118,8 +119,7 @@ class Trees : IGrid<Node>, ISearchSpace<TreeState> {
     }
 
     public IEnumerable<TreeState> Next(TreeState current) {
-        if (current.LocationIds.Count == 1 && current.Nodes[current.LocationIds.First()].Connections.Count > 0
-                || AllLocationsAreLeaves()) {
+        if (OneLocationWithConnections() || AllLocationsAreLeaves()) {
             yield return current.MoveToConnections();
         }
         // can't destroy 2 times in a row
@@ -130,14 +130,17 @@ class Trees : IGrid<Node>, ISearchSpace<TreeState> {
         if (current.LocationIds.Count > 1) {
             yield break;
         }
-        var location = current.Nodes[current.LocationIds.First()];
+        var location = current.Locations.First();
         foreach (int id in current.Nodes.Keys.Where(id => id != location.Id)) {
             yield return current.Destroy(id);
         }
         yield break;
 
+        bool OneLocationWithConnections() => current.LocationIds.Count == 1
+                && current.Locations.First().Connections.Count > 0;
+
         bool AllLocationsAreLeaves() => current.LocationIds.Count > 0
-                && current.LocationIds.Select(it => current.Nodes[it].Connections).All(it => it.Count == 1);
+                && current.Locations.All(it => it.Connections.Count == 1);
     }
 
     public bool HasReachedEnd(TreeState state) {
