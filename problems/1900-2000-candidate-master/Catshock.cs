@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
@@ -166,13 +165,14 @@ static class Operation {
 }
 
 class Pathfinding<T> where T : IEquatable<T> {
+    readonly Queue<Node> queue = [];
+    readonly HashSet<T> visited = [];
+
     /// BFS to end
-    [SuppressMessage("Performance", "CA1822:Mark members as static")]
     public List<T>? Path(T start, T end, IGrid<T> grid) {
-        Queue<Node> queue = [];
-        HashSet<T> visited = [];
-        var startNode = new Node(start);
-        queue.Enqueue(startNode);
+        queue.Clear();
+        visited.Clear();
+        queue.Enqueue(new Node(start));
         visited.Add(start);
         while (queue.TryDequeue(out var current)) {
             if (current.reference.Equals(end)) {
