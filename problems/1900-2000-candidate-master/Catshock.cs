@@ -4,41 +4,45 @@ using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
+var trees = new Trees();
 for (var i = 0; i < tests; i++) {
     Debug.WriteLine($"test case {i + 1}");
-    int treeSize = Math.Clamp(int.Parse(Console.ReadLine()!), 2, 200_000);
-    var tree = new Tree(treeSize);
-    tree.Read();
-    tree.FindPath(1, treeSize, out var operations);
+    trees.ReadStartState();
+    var operations = trees.FindBestPath();
     Console.WriteLine(operations.Count);
     foreach (string operation in operations) {
         Console.WriteLine(operation);
     }
 }
 
-class Tree : IGrid<Node> {
-    readonly Pathfinding<Node> pathfinding;
-    readonly Dictionary<int, Node> nodes;
+class TreeState : IState<TreeState> {
+    public Dictionary<int, Node> Nodes { get; }
+    public List<int> LocationIds { get; } = [];
+    public List<string> Operations { get; }
+    public List<Node> Path { get; set; } = null!;
 
-    public Tree(int size) {
-        pathfinding = new(this);
-        nodes = new Dictionary<int, Node>(size);
+    public TreeState(int size) {
+        Nodes = new Dictionary<int, Node>(size);
         for (var i = 0; i < size; i++) {
             int id = i + 1;
-            nodes[id] = new Node(id);
+            Nodes[id] = new Node(id);
         }
+        LocationIds.Add(1);
+        Operations = [];
     }
 
-    public void Read() {
-        for (var _ = 0; _ < nodes.Count - 1; _++) {
-            string[] edge = Console.ReadLine()!.Split(' ');
-            int u = Math.Clamp(int.Parse(edge.First()), 1, nodes.Count);
-            int v = Math.Clamp(int.Parse(edge.Last()), 1, nodes.Count);
-            nodes[u].Connections.Add(v);
-            nodes[v].Connections.Add(u);
-        }
-        PrintTree(1);
+    TreeState(TreeState state) {
+        Nodes = state.Nodes.ToDictionary(it => it.Key, it => {
+            var node = new Node(it.Value.Id);
+            node.Connections.AddRange(it.Value.Connections);
+            return node;
+        });
+        LocationIds.AddRange(state.LocationIds);
+        Operations = [.. state.Operations];
+        Path = state.Path;
     }
+
+    public void PrintTree() => PrintTree(1);
 
     void PrintTree(int current, int parent = -1, string prefix = "", bool isRoot = true, bool isLast = true) {
         if (isRoot) {
@@ -47,7 +51,7 @@ class Tree : IGrid<Node> {
             string currentLines = isLast ? "└─ " : "├─ ";
             Debug.WriteLine($"{prefix}{currentLines}{current}");
         }
-        int[] children = [.. nodes[current].Connections.Where(it => it != parent)];
+        int[] children = [.. Nodes[current].Connections.Where(it => it != parent)];
         string childLines = isLast ? "   " : "│  ";
         string childPrefix = isRoot ? "" : $"{prefix}{childLines}";
         for (var i = 0; i < children.Length; i++) {
@@ -56,36 +60,91 @@ class Tree : IGrid<Node> {
         }
     }
 
-    public void FindPath(int startId, int endId, out List<string> operations) {
-        var start = nodes[startId];
-        var path = pathfinding.Path(start, nodes[endId])!;
-        operations = [];
-        for (var i = 0; i < path.Count - 1; i++) {
-            var current = path[i];
-            var next = path[i + 1];
-            if (current.Connections.Count == 1) {
-                operations.Add(Operation.MOVE_TO_ADJACENT);
-                continue;
-            }
-            var connections = current.Connections
-                    .Where(it => it != next.Id)
-                    .Select(it => nodes[it])
-                    .OrderByDescending(it => it.Connections.Count)
-                    .ToArray();
-            for (var j = 0; j < connections.Length; j++) {
-                int id = connections[j].Id;
-                operations.Add(Operation.DESTROY_NODE + id);
-                operations.Add(Operation.MOVE_TO_ADJACENT);
-                if (j == connections.Length - 1) {
-                    continue;
-                }
-                operations.Add(Operation.MOVE_TO_ADJACENT);
-            }
-        }
+    public bool IsBetterThan(TreeState previous) {
+        return Operations.Count < previous.Operations.Count;
     }
 
-    IEnumerable<Node> IGrid<Node>.Next(Node current) {
-        return current.Connections.Select(id => nodes[id]);
+    public TreeState MoveToConnections() {
+        var next = new TreeState(this);
+        next.Operations.Add(Operation.MOVE_TO_ADJACENT);
+        next.LocationIds.Clear();
+        var location = next.Nodes[LocationIds.First()];
+        next.LocationIds.AddRange(location.Connections);
+        return next;
+    }
+
+    public TreeState Destroy(int id) {
+        var next = new TreeState(this);
+        next.Operations.Add(Operation.DESTROY_NODE + id);
+        var node = next.Nodes[id];
+        foreach (var child in node.Connections.Select(it => next.Nodes[it])) {
+            child.Connections.Remove(id);
+        }
+        next.Nodes.Remove(id);
+        return next;
+    }
+}
+
+class Trees : IGrid<Node>, ISearchSpace<TreeState> {
+    readonly Pathfinding<Node> pathfinding;
+    readonly StatePathfinding<TreeState> statePathfinding;
+    TreeState startState = null!;
+
+    public Trees() {
+        pathfinding = new(this);
+        statePathfinding = new(this, 10);
+    }
+
+    public void ReadStartState() {
+        int size = Math.Clamp(int.Parse(Console.ReadLine()!), 2, 200_000);
+        startState = new TreeState(size);
+        for (var _ = 0; _ < size - 1; _++) {
+            string[] edge = Console.ReadLine()!.Split(' ');
+            int u = Math.Clamp(int.Parse(edge.First()), 1, size);
+            int v = Math.Clamp(int.Parse(edge.Last()), 1, size);
+            startState.Nodes[u].Connections.Add(v);
+            startState.Nodes[v].Connections.Add(u);
+        }
+        startState.Path = pathfinding.Path(startState.Nodes[1], startState.Nodes[size])!;
+        startState.PrintTree();
+    }
+
+    public List<string> FindBestPath() {
+        return statePathfinding.FindBest(startState)!.Operations;
+    }
+
+    public IEnumerable<Node> Next(Node current) {
+        return current.Connections.Select(id => startState.Nodes[id]);
+    }
+
+    public IEnumerable<TreeState> Next(TreeState current) {
+        if (current.LocationIds.Count == 1 && current.Nodes[current.LocationIds.First()].Connections.Count > 0
+                || AllLocationsAreLeaves()) {
+            yield return current.MoveToConnections();
+        }
+        // can't destroy 2 times in a row
+        if (current.Operations.Count > 0 && current.Operations.Last().StartsWith(Operation.DESTROY_NODE)) {
+            yield break;
+        }
+        // can't destroy if cat is at ambiguous location
+        if (current.LocationIds.Count > 1) {
+            yield break;
+        }
+        var location = current.Nodes[current.LocationIds.First()];
+        foreach (int id in current.Nodes.Keys.Where(id => id != location.Id)) {
+            yield return current.Destroy(id);
+        }
+        yield break;
+
+        bool AllLocationsAreLeaves() => current.LocationIds.Count > 0
+                && current.LocationIds.Select(it => current.Nodes[it].Connections).All(it => it.Count == 1);
+    }
+
+    public bool HasReachedEnd(TreeState state) {
+        if (state.LocationIds.Count > 1) {
+            return false;
+        }
+        return state.LocationIds.First() == state.Path.Last().Id && state.Nodes.Count == 1;
     }
 }
 
@@ -139,6 +198,38 @@ class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
 
 interface IGrid<T> {
     IEnumerable<T> Next(T current);
+}
+
+class StatePathfinding<T>(ISearchSpace<T> space, int depthMax) where T : IState<T> {
+    /// DFS/Backtracking
+    public T? FindBest(T current, int depth = 0) {
+        if (space.HasReachedEnd(current)) {
+            return current;
+        }
+        if (depth > depthMax) {
+            return default;
+        }
+        T? best = default;
+        foreach (var next in space.Next(current)) {
+            var nextBest = FindBest(next, depth + 1);
+            if (nextBest == null) {
+                continue;
+            }
+            if (best == null || nextBest.IsBetterThan(best)) {
+                best = nextBest;
+            }
+        }
+        return best;
+    }
+}
+
+interface ISearchSpace<TState> {
+    IEnumerable<TState> Next(TState current);
+    bool HasReachedEnd(TState state);
+}
+
+interface IState<in T> where T : IState<T> {
+    bool IsBetterThan(T previous);
 }
 
 static class Debug {
