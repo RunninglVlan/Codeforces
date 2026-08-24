@@ -253,7 +253,7 @@ interface IState<in T> where T : IState<T> {
 }
 
 static class Debug {
-    public static void Log(object line) {
+    public static void Log(object? line = null) {
         Console.ForegroundColor = ConsoleColor.Red;
         Console.Error.WriteLine(line);
         Console.ResetColor();
