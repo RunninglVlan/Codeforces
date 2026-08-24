@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
+// Abandoned for now, need to investigate "constructive algorithms", as what I already tried won't work
+// Things I haven't done:
+// - destroy node children too - currently logic destroys unreachable nodes because of this issue
+// - add pathfinding algos to generic (refactor) - probably only node pathfinding for now, as i won't use this state pathfinding in the end
+// - read test input from file? - still am not sure if it's really needed
 // https://codeforces.com/contest/2154/problem/D
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
 var trees = new Trees();
