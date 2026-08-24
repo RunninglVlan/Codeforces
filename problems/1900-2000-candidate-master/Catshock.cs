@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // https://codeforces.com/contest/2154/problem/D
@@ -15,12 +16,12 @@ for (var i = 0; i < tests; i++) {
     }
 }
 
-class TreeState : IState<TreeState> {
+class TreeState : IState<TreeState>, IGrid<Node> {
     public Dictionary<int, Node> Nodes { get; }
     public List<int> LocationIds { get; } = [];
     public IEnumerable<Node> Locations => LocationIds.Select(it => Nodes[it]);
     public List<string> Operations { get; }
-    public List<Node> Path { get; set; } = null!;
+    public int[] Path { get; set; } = null!;
 
     public TreeState(int size) {
         Nodes = new Dictionary<int, Node>(size);
@@ -84,15 +85,18 @@ class TreeState : IState<TreeState> {
         next.Nodes.Remove(id);
         return next;
     }
+
+    public IEnumerable<Node> Next(Node current) {
+        return current.Connections.Select(id => Nodes[id]);
+    }
 }
 
-class Trees : IGrid<Node>, ISearchSpace<TreeState> {
-    readonly Pathfinding<Node> pathfinding;
+class Trees : ISearchSpace<TreeState> {
+    readonly Pathfinding<Node> pathfinding = new();
     readonly StatePathfinding<TreeState> statePathfinding;
     TreeState startState = null!;
 
     public Trees() {
-        pathfinding = new(this);
         statePathfinding = new(this, 10);
     }
 
@@ -106,16 +110,12 @@ class Trees : IGrid<Node>, ISearchSpace<TreeState> {
             startState.Nodes[u].Connections.Add(v);
             startState.Nodes[v].Connections.Add(u);
         }
-        startState.Path = pathfinding.Path(startState.Nodes[1], startState.Nodes[size])!;
-        startState.PrintTree();
+        var path = pathfinding.Path(startState.Nodes[1], startState.Nodes[size], startState);
+        startState.Path = [.. path!.Select(it => it.Id)];
     }
 
     public List<string> FindBestPath() {
         return statePathfinding.FindBest(startState)!.Operations;
-    }
-
-    public IEnumerable<Node> Next(Node current) {
-        return current.Connections.Select(id => startState.Nodes[id]);
     }
 
     public IEnumerable<TreeState> Next(TreeState current) {
@@ -131,8 +131,13 @@ class Trees : IGrid<Node>, ISearchSpace<TreeState> {
             yield break;
         }
         var location = current.Locations.First();
-        foreach (int id in current.Nodes.Keys.Where(id => id != location.Id)) {
-            yield return current.Destroy(id);
+        foreach (int id in current.Nodes.Keys.Where(id => id != location.Id && id != current.Path.Last())) {
+            var next = current.Destroy(id);
+            var target = next.Nodes[next.Path.Last()];
+            if (pathfinding.Path(next.Locations.First(), target, next) == null) {
+                continue;
+            }
+            yield return next;
         }
         yield break;
 
@@ -147,7 +152,7 @@ class Trees : IGrid<Node>, ISearchSpace<TreeState> {
         if (state.LocationIds.Count > 1) {
             return false;
         }
-        return state.LocationIds.First() == state.Path.Last().Id && state.Nodes.Count == 1;
+        return state.LocationIds.First() == state.Path.Last() && state.Nodes.Count == 1;
     }
 }
 
@@ -160,9 +165,10 @@ static class Operation {
     public const string DESTROY_NODE = "2 ";
 }
 
-class Pathfinding<T>(IGrid<T> grid) where T : IEquatable<T> {
+class Pathfinding<T> where T : IEquatable<T> {
     /// BFS to end
-    public List<T>? Path(T start, T end) {
+    [SuppressMessage("Performance", "CA1822:Mark members as static")]
+    public List<T>? Path(T start, T end, IGrid<T> grid) {
         Queue<Node> queue = [];
         HashSet<T> visited = [];
         var startNode = new Node(start);
