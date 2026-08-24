@@ -119,24 +119,23 @@ class Trees : ISearchSpace<TreeState> {
 
     [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
     public IEnumerable<TreeState> Next(TreeState current) {
+        // can't destroy 2 times in a row
+        if (current.Operations.Count <= 0 || !current.Operations.Last().StartsWith(Operation.DESTROY_NODE)) {
+            foreach (int id in current.Nodes.Keys) {
+                // ignore ambiguous locations
+                if (current.LocationIds.Contains(id) || id == current.Path.Last()) {
+                    continue;
+                }
+                var next = current.Destroy(id);
+                var target = next.Nodes[next.Path.Last()];
+                if (!pathfinding.HasPath(next.Locations.First(), target, next)) {
+                    continue;
+                }
+                yield return next;
+            }
+        }
         if (current.Locations.Any(it => it.Connections.Count > 0)) {
             yield return current.MoveToConnections();
-        }
-        // can't destroy 2 times in a row
-        if (current.Operations.Count > 0 && current.Operations.Last().StartsWith(Operation.DESTROY_NODE)) {
-            yield break;
-        }
-        foreach (int id in current.Nodes.Keys) {
-            // ignore ambiguous locations
-            if (current.LocationIds.Contains(id) || id == current.Path.Last()) {
-                continue;
-            }
-            var next = current.Destroy(id);
-            var target = next.Nodes[next.Path.Last()];
-            if (!pathfinding.HasPath(next.Locations.First(), target, next)) {
-                continue;
-            }
-            yield return next;
         }
     }
 
