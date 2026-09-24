@@ -11,11 +11,22 @@ for (var _ = 0; _ < tests; _++) {
     for (var zeroTaken = 0; zeroTaken <= 4;) {
         long score = Score(aliceStones, bobStones);
         long stonesTaken = 0;
-        for (long taken = freeStones; taken >= 0; taken--) {
-            if (Score(aliceStones + taken, bobStones) > score) {
-                stonesTaken = taken;
+        for (long max = freeStones; max >= 0;) {
+            if (Score(aliceStones + max, bobStones) > score) {
+                stonesTaken = max;
                 break;
             }
+            long min = max / 2;
+            if (Score(aliceStones + min, bobStones) > score) {
+                for (long taken = max - 1; taken > min; taken--) {
+                    if (Score(aliceStones + taken, bobStones) > score) {
+                        stonesTaken = taken;
+                        break;
+                    }
+                }
+                break;
+            }
+            max = min - 1;
         }
         if (stonesTaken == 0) {
             zeroTaken++;
@@ -24,11 +35,22 @@ for (var _ = 0; _ < tests; _++) {
         freeStones -= stonesTaken;
         score = Score(aliceStones, bobStones);
         stonesTaken = 0;
-        for (long taken = 0; taken <= freeStones; taken++) {
-            if (Score(aliceStones, bobStones + taken) < score) {
-                stonesTaken = taken;
+        for (long min = 0; min <= freeStones;) {
+            if (Score(aliceStones, bobStones + min) < score) {
+                stonesTaken = min;
                 break;
             }
+            long max = min * 2;
+            if (Score(aliceStones, bobStones + max) < score) {
+                for (long taken = min + 1; taken < max; taken++) {
+                    if (Score(aliceStones, bobStones + taken) < score) {
+                        stonesTaken = taken;
+                        break;
+                    }
+                }
+                break;
+            }
+            min = max + 1;
         }
         if (stonesTaken == 0) {
             zeroTaken++;
