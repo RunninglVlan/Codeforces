@@ -25,19 +25,18 @@ return;
 // Alice maximizes score
 long AliceTakes(long aStones, long bStones, long fStones) {
     long score = Score(aStones, bStones);
-    for (long max = fStones; max > 0;) {
+    for (long max = fStones, min = max / 2; max > 0; max = min - 1, min = max / 2) {
         if (Score(aStones + max, bStones) > score) {
             return max;
         }
-        long min = max / 2;
-        if (Score(aStones + min, bStones) > score) {
-            for (long taken = max - 1; taken > min; taken--) {
-                if (Score(aStones + taken, bStones) > score) {
-                    return taken;
-                }
+        if (Score(aStones + min, bStones) <= score) {
+            continue;
+        }
+        for (long taken = max; taken > min; taken--) {
+            if (Score(aStones + taken, bStones) > score) {
+                return taken;
             }
         }
-        max = min - 1;
     }
     return 0;
 }
@@ -45,19 +44,18 @@ long AliceTakes(long aStones, long bStones, long fStones) {
 // Bob minimizes score
 long BobTakes(long aStones, long bStones, long fStones) {
     long score = Score(aStones, bStones);
-    for (long min = 0; min <= fStones;) {
+    for (long min = 0, max = 1; min <= fStones; min = max + 1, max = min * 2) {
         if (Score(aStones, bStones + min) < score) {
             return min;
         }
-        long max = min * 2;
-        if (Score(aStones, bStones + max) < score) {
-            for (long taken = min + 1; taken < max; taken++) {
-                if (Score(aStones, bStones + taken) < score) {
-                    return taken;
-                }
+        if (Score(aStones, bStones + max) >= score) {
+            continue;
+        }
+        for (long taken = min; taken < max; taken++) {
+            if (Score(aStones, bStones + taken) < score) {
+                return taken;
             }
         }
-        min = max + 1;
     }
     return 0;
 }
