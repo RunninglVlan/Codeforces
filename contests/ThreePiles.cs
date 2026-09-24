@@ -32,7 +32,7 @@ long AliceTakes(long aStones, long bStones, long fStones) {
         if (Score(aStones + min, bStones) <= score) {
             continue;
         }
-        for (long taken = max; taken > min; taken--) {
+        for (long taken = max - 1; taken >= min; taken--) {
             if (Score(aStones + taken, bStones) > score) {
                 return taken;
             }
@@ -51,7 +51,7 @@ long BobTakes(long aStones, long bStones, long fStones) {
         if (Score(aStones, bStones + max) >= score) {
             continue;
         }
-        for (long taken = min; taken < max; taken++) {
+        for (long taken = min + 1; taken <= max; taken++) {
             if (Score(aStones, bStones + taken) < score) {
                 return taken;
             }
