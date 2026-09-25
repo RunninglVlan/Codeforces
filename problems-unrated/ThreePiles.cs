@@ -9,11 +9,13 @@ for (var _ = 0; _ < tests; _++) {
     long bobStones = stones[1];
     long freeStones = stones[2];
     for (var zeroTaken = 0; zeroTaken <= 4;) {
-        long stonesTaken = AliceTakes(aliceStones, bobStones, freeStones);
+        // Alice maximizes score
+        long stonesTaken = Score(aliceStones + freeStones, bobStones) > Score(aliceStones, bobStones) ? freeStones : 0;
         zeroTaken += stonesTaken == 0 ? 1 : 0;
         aliceStones += stonesTaken;
         freeStones -= stonesTaken;
-        stonesTaken = BobTakes(aliceStones, bobStones, freeStones);
+        // Bob minimizes score
+        stonesTaken = aliceStones <= bobStones ? 0 : Math.Min(freeStones, aliceStones - bobStones);
         zeroTaken += stonesTaken == 0 ? 1 : 0;
         bobStones += stonesTaken;
         freeStones -= stonesTaken;
@@ -21,43 +23,5 @@ for (var _ = 0; _ < tests; _++) {
     Console.WriteLine(Score(aliceStones, bobStones));
 }
 return;
-
-// Alice maximizes score
-long AliceTakes(long aStones, long bStones, long fStones) {
-    long score = Score(aStones, bStones);
-    for (long max = fStones, min = max / 2; max > 0; max = min - 1, min = max / 2) {
-        if (Score(aStones + max, bStones) > score) {
-            return max;
-        }
-        if (Score(aStones + min, bStones) <= score) {
-            continue;
-        }
-        for (long taken = max - 1; taken >= min; taken--) {
-            if (Score(aStones + taken, bStones) > score) {
-                return taken;
-            }
-        }
-    }
-    return 0;
-}
-
-// Bob minimizes score
-long BobTakes(long aStones, long bStones, long fStones) {
-    long score = Score(aStones, bStones);
-    for (long min = 0, max = 1; min <= fStones; min = max + 1, max = min * 2) {
-        if (Score(aStones, bStones + min) < score) {
-            return min;
-        }
-        if (Score(aStones, bStones + max) >= score) {
-            continue;
-        }
-        for (long taken = min + 1; taken <= max; taken++) {
-            if (Score(aStones, bStones + taken) < score) {
-                return taken;
-            }
-        }
-    }
-    return 0;
-}
 
 long Score(long aStones, long bStones) => Math.Abs(aStones - bStones);
