@@ -8,17 +8,16 @@ for (var _ = 0; _ < tests; _++) {
     long aliceStones = stones[0];
     long bobStones = stones[1];
     long freeStones = stones[2];
-    for (var zeroTaken = 0; zeroTaken <= 4;) {
+    for (var onlyZerosTaken = false; !onlyZerosTaken;) {
         // Alice maximizes score
-        long stonesTaken = Score(aliceStones + freeStones, bobStones) > Score(aliceStones, bobStones) ? freeStones : 0;
-        zeroTaken += stonesTaken == 0 ? 1 : 0;
-        aliceStones += stonesTaken;
-        freeStones -= stonesTaken;
+        long aliceTakes = Score(aliceStones + freeStones, bobStones) > Score(aliceStones, bobStones) ? freeStones : 0;
+        aliceStones += aliceTakes;
+        freeStones -= aliceTakes;
         // Bob minimizes score
-        stonesTaken = aliceStones <= bobStones ? 0 : Math.Min(freeStones, aliceStones - bobStones);
-        zeroTaken += stonesTaken == 0 ? 1 : 0;
-        bobStones += stonesTaken;
-        freeStones -= stonesTaken;
+        long bobTakes = aliceStones <= bobStones ? 0 : Math.Min(freeStones, aliceStones - bobStones);
+        bobStones += bobTakes;
+        freeStones -= bobTakes;
+        onlyZerosTaken = aliceTakes == 0 && bobTakes == 0;
     }
     Console.WriteLine(Score(aliceStones, bobStones));
 }
