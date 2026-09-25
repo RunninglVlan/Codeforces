@@ -18,23 +18,15 @@ List<int> OptimizeModeOfAllPrefixes(List<int> ordered) {
     var newCounts = new Dictionary<int, int>();
     while (ordered.Count > 0) {
         int max = ordered.First();
-        if (optimized.Count == 0) {
+        if (optimized.Count == 0 || !newCounts.TryGetValue(max, out int count) || count < counts[optimized.First()]) {
             optimized.Add(max);
             ordered.Remove(max);
             newCounts[max] = newCounts.GetValueOrDefault(max, 0) + 1;
             continue;
         }
-        if (optimized.Last() == max) {
-            if (newCounts[max] < counts[optimized.First()]) {
-                optimized.Add(max);
-                ordered.Remove(max);
-                newCounts[max] = newCounts.GetValueOrDefault(max, 0) + 1;
-                continue;
-            }
-            for (var i = 0; i < counts[max] - newCounts[max]; i++) {
-                ordered.Remove(max);
-                ordered.Add(max);
-            }
+        for (var times = 0; times < counts[max] - newCounts[max]; times++) {
+            ordered.Remove(max);
+            ordered.Add(max);
         }
         List<int> prefix = [.. optimized, 0];
         List<(int index, int mode)> nextModes = [];
