@@ -14,7 +14,28 @@ return;
 
 List<int> OptimizeModeOfAllPrefixes(List<int> ordered) {
     List<int> optimized = [];
+    var counts = Counts(ordered);
+    var newCounts = new Dictionary<int, int>();
     while (ordered.Count > 0) {
+        int max = ordered.First();
+        if (optimized.Count == 0) {
+            optimized.Add(max);
+            ordered.Remove(max);
+            newCounts[max] = newCounts.GetValueOrDefault(max, 0) + 1;
+            continue;
+        }
+        if (optimized.Last() == max) {
+            if (newCounts[max] < counts[optimized.First()]) {
+                optimized.Add(max);
+                ordered.Remove(max);
+                newCounts[max] = newCounts.GetValueOrDefault(max, 0) + 1;
+                continue;
+            }
+            for (var i = 0; i < counts[max] - newCounts[max]; i++) {
+                ordered.Remove(max);
+                ordered.Add(max);
+            }
+        }
         List<int> prefix = [.. optimized, 0];
         List<(int index, int mode)> nextModes = [];
         for (var i = 0; i < ordered.Count; i++) {
@@ -24,17 +45,20 @@ List<int> OptimizeModeOfAllPrefixes(List<int> ordered) {
             nextModes.Add((i, mode));
         }
         var best = nextModes.MaxBy(it => it.mode);
-        optimized.Add(ordered[best.index]);
+        int number = ordered[best.index];
+        optimized.Add(number);
         ordered.RemoveAt(best.index);
+        newCounts[number] = newCounts.GetValueOrDefault(number, 0) + 1;
     }
     return optimized;
 }
 
-int Mode(List<int> list) {
+Dictionary<int, int> Counts(List<int> list) {
     var counts = new Dictionary<int, int>();
     foreach (int number in list) {
-        int count = counts.GetValueOrDefault(number, 0);
-        counts[number] = count + 1;
+        counts[number] = counts.GetValueOrDefault(number, 0) + 1;
     }
-    return counts.MaxBy(it => it.Value).Key;
+    return counts;
 }
+
+int Mode(List<int> list) => Counts(list).MaxBy(it => it.Value).Key;
