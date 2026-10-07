@@ -14,7 +14,7 @@ for (var _ = 0; _ < tests; _++) {
 return;
 
 List<int> Process(string commands, int documentCount) {
-    List<bool> documents = [.. Enumerable.Range(0, documentCount).Select(_ => false)];
+    var documents = new bool[documentCount];
     Stack<int> memory = new();
     for (var i = 0; i < commands.Length; i++) {
         char command = commands[i];
