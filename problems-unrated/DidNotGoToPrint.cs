@@ -1,37 +1,44 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 // https://codeforces.com/contest/2275/problem/B
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
 for (var _ = 0; _ < tests; _++) {
     int documents = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 2 * 100_000);
     string commands = Console.ReadLine()!;
-    Decode(commands);
-    Console.WriteLine("actual");
+    var notPrintedDocuments = Process(commands, documents);
+    Console.WriteLine(notPrintedDocuments.Count);
+    Console.WriteLine(string.Join(' ', notPrintedDocuments));
 }
 return;
 
-[SuppressMessage("ReSharper", "ConvertIfStatementToConditionalTernaryExpression")]
-void Decode(string commands) {
-    var document = 1;
+List<int> Process(string commands, int documentCount) {
+    List<bool> documents = [.. Enumerable.Range(0, documentCount).Select(_ => false)];
     Stack<int> memory = new();
-    foreach (char command in commands) {
+    for (var i = 0; i < commands.Length; i++) {
+        char command = commands[i];
         switch (command) {
-            case '1':
-                Console.WriteLine($"scan: {document}");
-                memory.Push(document++);
+            case Commands.SCAN:
+                memory.Push(i);
                 break;
-            case '2':
+            case Commands.PRINT:
                 if (memory.TryPop(out int memoryDocument)) {
-                    Console.WriteLine($"print from memory: {memoryDocument}");
+                    documents[memoryDocument] = true;
                 } else {
-                    Console.WriteLine($"print: {document++}");
+                    documents[i] = true;
                 }
                 break;
-            case '3':
-                Console.WriteLine($"quick print: {document++}");
+            case Commands.QUICK_PRINT:
+                documents[i] = true;
                 break;
         }
     }
+    return [.. documents.Select((printed, i) => !printed ? i + 1 : -1).Where(i => i != -1)];
+}
+
+static class Commands {
+    public const char SCAN = '1';
+    public const char PRINT = '2';
+    public const char QUICK_PRINT = '3';
 }
