@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 // https://codeforces.com/contest/2275/problem/C
@@ -12,15 +13,23 @@ return;
 
 long UniqueTriadPairs(int[] unitsOfLove) {
     long count = 0;
+    Dictionary<long, List<int>> sums = [];
     for (var x = 0; x < unitsOfLove.Length - 4; x++) {
-        long xSum = (long)unitsOfLove[x] + unitsOfLove[x + 2] - unitsOfLove[x + 4];
-        for (int y = x + 1; y < unitsOfLove.Length - 4; y++) {
-            if (y == x + 2 || y == x + 4) {
-                continue;
-            }
-            long ySum = (long)unitsOfLove[y] + unitsOfLove[y + 2] - unitsOfLove[y + 4];
-            if (xSum == ySum) {
-                count++;
+        long sum = (long)unitsOfLove[x] + unitsOfLove[x + 2] - unitsOfLove[x + 4];
+        if (!sums.TryGetValue(sum, out var list)) {
+            sums[sum] = list = [];
+        }
+        list.Add(x);
+    }
+    foreach (var list in sums.Values) {
+        for (var i = 0; i < list.Count; i++) {
+            count += list.Count - (i + 1);
+            int x = list[i];
+            for (int j = i + 1; j < list.Count && j < i + 5; j++) {
+                int y = list[j];
+                if (y == x + 2 || y == x + 4) {
+                    count--;
+                }
             }
         }
     }
