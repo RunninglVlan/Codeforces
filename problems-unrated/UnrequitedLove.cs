@@ -13,20 +13,20 @@ return;
 
 long UniqueTriadPairs(int[] unitsOfLove) {
     long count = 0;
-    Dictionary<long, List<int>> sums = [];
+    Dictionary<long, List<int>> sumKeys = [];
     for (var x = 0; x < unitsOfLove.Length - 4; x++) {
         long sum = (long)unitsOfLove[x] + unitsOfLove[x + 2] - unitsOfLove[x + 4];
-        if (!sums.TryGetValue(sum, out var list)) {
-            sums[sum] = list = [];
+        if (!sumKeys.TryGetValue(sum, out var keys)) {
+            sumKeys[sum] = keys = [];
         }
-        list.Add(x);
+        keys.Add(x);
     }
-    foreach (var list in sums.Values) {
-        for (var i = 0; i < list.Count; i++) {
-            count += list.Count - (i + 1);
-            int x = list[i];
-            for (int j = i + 1; j < list.Count && j < i + 5; j++) {
-                int y = list[j];
+    foreach (var keys in sumKeys.Values) {
+        for (var i = 0; i < keys.Count; i++) {
+            count += keys.Count - (i + 1);
+            int x = keys[i];
+            for (int j = i + 1; j < keys.Count && j < i + 5; j++) {
+                int y = keys[j];
                 if (y == x + 2 || y == x + 4) {
                     count--;
                 }
