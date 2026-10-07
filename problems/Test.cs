@@ -1,79 +1,71 @@
 ﻿const string testCase2 = """
-                         5
-                         3 6 3
                          3
-                         3 6 10
+                         6
+                         5 1 4 2 2 -4
+                         1
                          7
-                         5 5 4
-                         4
-                         2 5 6
-                         3
-                         67676767 41414141 998244353
-                         1024506979
+                         0 0 0 0 0 0 0
+                         2
+                         12
+                         -4 3 0 -4 -4 -1 -4 1 -3 -2 -2 -1
+                         5
                          """;
 Console.SetIn(new StringReader(testCase2));
-
-// https://codeforces.com/contest/2266/problem/B
+// https://codeforces.com/contest/2275/problem/C
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
 for (var _ = 0; _ < tests; _++) {
-    long[] stones = [.. Console.ReadLine()!.Split(' ').Select(it => Math.Clamp(long.Parse(it), 0, 1_000_000_000))];
-    long aliceStones = stones[0];
-    long bobStones = stones[1];
-    long freeStones = stones[2];
-    for (var zeroTaken = 0; zeroTaken <= 4;) {
-        long score = Score(aliceStones, bobStones);
-        long stonesTaken = 0;
-        for (long max = freeStones; max >= 0;) {
-            if (Score(aliceStones + max, bobStones) > score) {
-                stonesTaken = max;
-                break;
-            }
-            long min = max / 2;
-            if (Score(aliceStones + min, bobStones) > score) {
-                for (long taken = max - 1; taken > min; taken--) {
-                    if (Score(aliceStones + taken, bobStones) > score) {
-                        stonesTaken = taken;
-                        break;
-                    }
-                }
-                break;
-            }
-            max = min - 1;
-        }
-        if (stonesTaken == 0) {
-            zeroTaken++;
-        }
-        aliceStones += stonesTaken;
-        freeStones -= stonesTaken;
-        score = Score(aliceStones, bobStones);
-        stonesTaken = 0;
-        for (long min = 0; min <= freeStones;) {
-            if (Score(aliceStones, bobStones + min) < score) {
-                stonesTaken = min;
-                break;
-            }
-            long max = min * 2;
-            if (Score(aliceStones, bobStones + max) < score) {
-                for (long taken = min + 1; taken < max; taken++) {
-                    if (Score(aliceStones, bobStones + taken) < score) {
-                        stonesTaken = taken;
-                        break;
-                    }
-                }
-                break;
-            }
-            min = max + 1;
-        }
-        if (stonesTaken == 0) {
-            zeroTaken++;
-        }
-        bobStones += stonesTaken;
-        freeStones -= stonesTaken;
-    }
-    long expected = long.Parse(Console.ReadLine()!);
-    long actual = Score(aliceStones, bobStones);
-    Console.WriteLine(expected == actual ? $"✅ {actual}" : $"❌ found {actual}, but expected {expected}");
+    Math.Clamp(int.Parse(Console.ReadLine()!), 6, 2 * 100_000); // keys
+    int[] unitsOfLove = [.. Debug.ReadLine()!.Split(' ').Select(it => Math.Clamp(int.Parse(it), -10_000, 10_000))];
+    // Console.WriteLine(UniqueTriadPairs(unitsOfLove));
+    Assert.ActualEqualsExpected(UniqueTriadPairs(unitsOfLove).ToString(), Console.ReadLine()!);
 }
 return;
 
-long Score(long aStones, long bStones) => Math.Abs(aStones - bStones);
+int UniqueTriadPairs(int[] unitsOfLove) {
+    HashSet<TriadPair> pairs = [];
+    for (var x = 0; x < unitsOfLove.Length - 4; x++) {
+        int xSum = unitsOfLove[x] + unitsOfLove[x + 2] - unitsOfLove[x + 4];
+        for (var y = 0; y < unitsOfLove.Length - 4; y++) {
+            if (y == x || y == x + 2 || y == x + 4 || y + 2 == x || y + 2 == x + 2 || y + 2 == x + 4 || y + 4 == x || y + 4 == x + 2 || y + 4 == x + 4) {
+                continue;
+            }
+            int ySum = unitsOfLove[y] + unitsOfLove[y + 2] - unitsOfLove[y + 4];
+            if (xSum == ySum && pairs.Add(new TriadPair(x, y))) {
+                Debug.Log($"xSum: {xSum}, ySum: {ySum}, x1: {x}, x2: {x + 2}, x3: {x + 4}, y1: {y}, y2: {y + 2}, y3: {y + 4}");
+            }
+        }
+    }
+    return pairs.Count;
+}
+
+static class Debug {
+    const int TAB_LENGTH = 2;
+
+    /// Reads the line from Console and also writes it to Console.Error
+    public static string? ReadLine() {
+        string? line = Console.ReadLine();
+        Console.Error.WriteLine(line);
+        return line;
+    }
+
+    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null) {
+        Console.ForegroundColor = color ?? ConsoleColor.Red;
+        var padding = new string(' ', tab * TAB_LENGTH);
+        Console.Error.WriteLine($"{padding}{line}");
+        Console.ResetColor();
+    }
+}
+
+static class Assert {
+    public static void ActualEqualsExpected(string actual, string expected) {
+        Console.WriteLine(Equals(actual, expected) ? $"✅ {actual}" : $"❌ found {actual}, but expected {expected}");
+    }
+}
+
+readonly record struct TriadPair(int X, int Y) {
+    public bool Equals(TriadPair other) {
+        return X == other.X && Y == other.Y || X == other.Y && Y == other.X;
+    }
+
+    public override int GetHashCode() => X.GetHashCode() + Y.GetHashCode();
+}
