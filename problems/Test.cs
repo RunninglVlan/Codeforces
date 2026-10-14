@@ -11,28 +11,40 @@ while (Console.In.Peek() != -1) {
 return;
 
 int MaxSandwiches(int cheeseSlices, int sausageSlices) {
-    if (cheeseSlices < sausageSlices) {
+    if (cheeseSlices <= sausageSlices) {
         return -1;
     }
-    for (int amount = sausageSlices; amount > 0; amount--) {
-        if (cheeseSlices - cheeseSlices / amount * amount == sausageSlices - sausageSlices / amount * amount) {
-            return amount;
+    for (int amount = sausageSlices; amount > 1; amount--) {
+        if (true) {
+            // 4/3 = 1, 1+1 = 2, 2*3 = 6
+            // 1.33, 2.33, 6.99
+            // 4/2 = 2, 2+1 = 3, 3*2 = 6
+            int something = (sausageSlices / amount + 1) * amount;
+            int remainder = sausageSlices % amount;
+            Debug.Log($"{amount}, {something}, {remainder}", 1);
+            if (remainder <= cheeseSlices - something) {
+                return amount;
+            }
         }
-        continue;
-        if (amount == sausageSlices && cheeseSlices >= sausageSlices * 2) {
-            return amount;
+        if (false) {
+            int cheeseSomething = cheeseSlices - cheeseSlices / amount * amount;
+            if (cheeseSomething > 0 && cheeseSomething >= sausageSlices - sausageSlices / amount * amount) {
+                return amount;
+            }
         }
-        if (amount == 3 && cheeseSlices - cheeseSlices / 3 * 3 >= sausageSlices - sausageSlices / 3 * 3) {
-            return amount;
-        }
-        if (amount == 2 && cheeseSlices / 2 > sausageSlices / 2) {
-            return amount;
-        }
-        if (amount == 1 && cheeseSlices > sausageSlices) {
-            return amount;
+        if (false) {
+            if (amount == sausageSlices && cheeseSlices >= sausageSlices * 2) {
+                return amount;
+            }
+            if (amount == 3 && cheeseSlices - cheeseSlices / 3 * 3 >= sausageSlices - sausageSlices / 3 * 3) {
+                return amount;
+            }
+            if (amount == 2 && cheeseSlices / 2 > sausageSlices / 2) {
+                return amount;
+            }
         }
     }
-    return -1;
+    return 1;
 }
 
 bool TryMakeSandwiches(int cheeseSlices, int sausageSlices, int step) {
