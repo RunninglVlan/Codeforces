@@ -1,20 +1,6 @@
 ﻿Debug.Enabled = true;
 Assert.Throw = true;
-const string testCase = """
-                        5 4
-                        1
-                        6 4
-                        2
-                        7 4
-                        3
-                        8 4
-                        4
-                        5 1
-                        1
-                        4 5
-                        -1
-                        """;
-Console.SetIn(new StringReader(testCase));
+Test.Cases(File.ReadAllText("test_cases.txt"));
 // https://codeforces.com/contest/2276/problem/A
 while (Console.In.Peek() != -1) {
     string[] input = Debug.ReadLine()!.Split(' ');
@@ -81,6 +67,28 @@ static class Debug {
         Console.Error.WriteLine($"{padding}{line}");
         Console.ResetColor();
     }
+}
+
+static class Test {
+    const string FILE = "test_log.txt";
+
+    static TextReader consoleIn = null!;
+    static StringReader stringIn = null!;
+
+    static Test() => File.WriteAllText(FILE, null);
+
+    public static void Cases(string cases) {
+        consoleIn = Console.In;
+        Console.SetIn(stringIn = new StringReader(cases));
+    }
+
+    public static void ReadLine() {
+        Console.SetIn(consoleIn);
+        Console.ReadLine();
+        Console.SetIn(stringIn);
+    }
+
+    public static void Log(object line) => File.AppendAllText(FILE, $"{line}{Environment.NewLine}");
 }
 
 static class Assert {
