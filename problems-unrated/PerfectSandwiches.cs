@@ -11,16 +11,14 @@ for (var _ = 0; _ < tests; _++) {
 }
 return;
 
-/*
-Monocarp is very thrifty, so he must use all a slices of cheese and all b slices of sausage without any leftovers to make the sandwiches. In addition, he has the following rules for making sandwiches:
-- each sandwich must contain at least one slice of cheese and at least one slice of sausage.
- */
 int MaxSandwiches(int cheeseSlices, int sausageSlices) {
-    int maxSandwiches = Sandwiches(cheeseSlices, sausageSlices, 1);
-    if (maxSandwiches == -1) {
-        maxSandwiches = Sandwiches(cheeseSlices, sausageSlices, 2);
+    for (var step = 1; step <= sausageSlices; step++) {
+        int sandwiches = Sandwiches(cheeseSlices, sausageSlices, step);
+        if (sandwiches != -1) {
+            return sandwiches;
+        }
     }
-    return maxSandwiches;
+    return -1;
 }
 
 int Sandwiches(int cheeseSlices, int sausageSlices, int step) {
