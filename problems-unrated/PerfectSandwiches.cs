@@ -12,13 +12,17 @@ for (var _ = 0; _ < tests; _++) {
 return;
 
 int MaxSandwiches(int cheeseSlices, int sausageSlices) {
-    if (cheeseSlices < sausageSlices) {
+    if (cheeseSlices <= sausageSlices) {
         return -1;
     }
-    for (int amount = sausageSlices; amount > 0; amount--) {
-        if (cheeseSlices - cheeseSlices / amount * amount == sausageSlices - sausageSlices / amount * amount) {
-            return amount;
+    for (int sandwiches = sausageSlices; sandwiches > 1; sandwiches--) {
+        int sausagePerSandwich = sausageSlices / sandwiches;
+        int cheesePerSandwich = sausagePerSandwich + 1;
+        int requiredCheese = cheesePerSandwich * sandwiches;
+        int sausageRemainder = sausageSlices % sandwiches;
+        if (sausageRemainder <= cheeseSlices - requiredCheese) {
+            return sandwiches;
         }
     }
-    return -1;
+    return 1;
 }
