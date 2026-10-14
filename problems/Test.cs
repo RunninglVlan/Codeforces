@@ -1,9 +1,14 @@
 ﻿Debug.Enabled = true;
 Assert.Throw = true;
 const string testCase = """
-                        3
+                        5 4
+                        1
                         6 4
                         2
+                        7 4
+                        3
+                        8 4
+                        4
                         5 1
                         1
                         4 5
@@ -11,8 +16,7 @@ const string testCase = """
                         """;
 Console.SetIn(new StringReader(testCase));
 // https://codeforces.com/contest/2276/problem/A
-int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 10_000);
-for (var _ = 0; _ < tests; _++) {
+while (Console.In.Peek() != -1) {
     string[] input = Debug.ReadLine()!.Split(' ');
     int cheeseSlices = Math.Clamp(int.Parse(input.First()), 1, 100);
     int sausageSlices = Math.Clamp(int.Parse(input.Last()), 1, 100);
@@ -21,26 +25,39 @@ for (var _ = 0; _ < tests; _++) {
 return;
 
 int MaxSandwiches(int cheeseSlices, int sausageSlices) {
-    for (var step = 1; step <= sausageSlices; step++) {
-        int sandwiches = Sandwiches(cheeseSlices, sausageSlices, step);
-        if (sandwiches != -1) {
-            return sandwiches;
+    if (cheeseSlices < sausageSlices) {
+        return -1;
+    }
+    for (int amount = sausageSlices; amount > 0; amount--) {
+        if (cheeseSlices - cheeseSlices / amount * amount == sausageSlices - sausageSlices / amount * amount) {
+            return amount;
+        }
+        continue;
+        if (amount == sausageSlices && cheeseSlices >= sausageSlices * 2) {
+            return amount;
+        }
+        if (amount == 3 && cheeseSlices - cheeseSlices / 3 * 3 >= sausageSlices - sausageSlices / 3 * 3) {
+            return amount;
+        }
+        if (amount == 2 && cheeseSlices / 2 > sausageSlices / 2) {
+            return amount;
+        }
+        if (amount == 1 && cheeseSlices > sausageSlices) {
+            return amount;
         }
     }
     return -1;
 }
 
-int Sandwiches(int cheeseSlices, int sausageSlices, int step) {
-    var sandwiches = 0;
+bool TryMakeSandwiches(int cheeseSlices, int sausageSlices, int step) {
     while (sausageSlices > 0) {
         if (cheeseSlices < sausageSlices) {
-            return -1;
+            return false;
         }
         cheeseSlices -= step + 1;
         sausageSlices -= step;
-        sandwiches++;
     }
-    return sandwiches;
+    return cheeseSlices >= sausageSlices;
 }
 
 static class Debug {
