@@ -3,24 +3,35 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 
 // https://codeforces.com/contest/2261/problem/A
 #if ONLINE_JUDGE
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 100);
+var game = new Game();
 for (var _ = 0; _ < tests; _++) {
     ReadInput(out char[] integers);
-    var game = new Game(integers);
+    game.Integers = integers;
     game.Play();
     Console.WriteLine(game.OneScore());
 }
 #else
+Debug.Enabled = true;
 Assert.Throw = true;
+// Test.StepEnabled = true;
+// Test.From = "0000";
+var game = new Game();
 Test.Run(expected => {
     ReadInput(out char[] integers);
-    var game = new Game(integers);
+    game.Integers = integers;
     game.Play();
     Assert.ActualEqualsExpected(game.OneScore().ToString(), expected());
 });
+for (var i = 1; i <= 16; i++) {
+    game.Integers = i.ToString("b2").ToCharArray();
+    game.Play();
+    Debug.Log();
+}
 #endif
 return;
 
@@ -29,49 +40,60 @@ void ReadInput(out char[] integers) {
     integers = Debug.ReadLine()!.ToCharArray();
 }
 
-class Game(char[] integers) {
+class Game {
+    public char[] Integers { get; set; } = null!;
+
     public void Play() {
+        Debug.Log($"init: {string.Join("", Integers)} {OneScore()}");
         const int maxTurns = 10;
+        var previous = Integers.ToList();
         for (var turn = 0; turn < maxTurns; turn += 2) {
             // Souvlakity
             (int i, int score) max = (-1, int.MinValue);
-            for (var i = 0; i < integers.Length; i++) {
-                if (integers[i] != '1') {
+            for (var i = 0; i < Integers.Length; i++) {
+                if (Integers[i] != '1') {
                     continue;
                 }
-                integers[i] = '0';
+                Integers[i] = '0';
                 int score = OneScore();
                 if (score > max.score) {
                     max = (i, score);
                 }
-                integers[i] = '1';
+                Integers[i] = '1';
             }
-            integers[max.i] = '0';
+            Integers[max.i] = '0';
             // Kalamakity
             (int i, int score) min = (-1, int.MaxValue);
-            for (var i = 0; i < integers.Length; i++) {
-                if (integers[i] != '0') {
+            for (var i = 0; i < Integers.Length; i++) {
+                if (Integers[i] != '0') {
                     continue;
                 }
-                integers[i] = '1';
+                Integers[i] = '1';
                 int score = OneScore();
                 if (score < min.score) {
                     min = (i, score);
                 }
-                integers[i] = '0';
+                Integers[i] = '0';
             }
-            integers[min.i] = '1';
+            Integers[min.i] = '1';
+            Debug.Log($"turn {turn}: {string.Join("", Integers)} {OneScore()}");
+            if (string.Join(", ", previous) != string.Join(", ", Integers)) {
+                Debug.Log("new", 1);
+            }
+            previous.Clear();
+            previous.AddRange(Integers);
+            Test.Step();
         }
     }
 
     public int OneScore() {
         var maxOne = int.MinValue;
         var minOne = int.MaxValue;
-        for (var i = 0; i < integers.Length; i++) {
-            if (minOne == int.MaxValue && integers[i] == '1') {
+        for (var i = 0; i < Integers.Length; i++) {
+            if (minOne == int.MaxValue && Integers[i] == '1') {
                 minOne = i;
             }
-            if (integers[i] == '1') {
+            if (Integers[i] == '1') {
                 maxOne = i;
             }
         }
