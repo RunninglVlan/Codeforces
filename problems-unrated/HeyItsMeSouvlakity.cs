@@ -9,45 +9,76 @@ using System.IO;
 int tests = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 100);
 for (var _ = 0; _ < tests; _++) {
     ReadInput(out char[] integers);
-    PlayGame(integers, out int oneScore);
-    Console.WriteLine(oneScore);
+    var game = new Game(integers);
+    game.Play();
+    Console.WriteLine(game.OneScore());
 }
 #else
 Assert.Throw = true;
 Test.Run(expected => {
     ReadInput(out char[] integers);
-    PlayGame(integers, out int oneScore);
-    Assert.ActualEqualsExpected(oneScore.ToString(), expected());
+    var game = new Game(integers);
+    game.Play();
+    Assert.ActualEqualsExpected(game.OneScore().ToString(), expected());
 });
 #endif
 return;
 
 void ReadInput(out char[] integers) {
     Math.Clamp(int.Parse(Console.ReadLine()!), 2, 100); // integersLength
-    integers = Console.ReadLine()!.ToCharArray();
+    integers = Debug.ReadLine()!.ToCharArray();
 }
 
-void PlayGame(char[] integers, out int oneScore) {
-    // todo: play it
-    oneScore = CalculateScore();
-    return;
+class Game(char[] integers) {
+    public void Play() {
+        const int maxTurns = 10;
+        for (var turn = 0; turn < maxTurns; turn += 2) {
+            // Souvlakity
+            (int i, int score) max = (-1, int.MinValue);
+            for (var i = 0; i < integers.Length; i++) {
+                if (integers[i] != '1') {
+                    continue;
+                }
+                integers[i] = '0';
+                int score = OneScore();
+                if (score > max.score) {
+                    max = (i, score);
+                }
+                integers[i] = '1';
+            }
+            integers[max.i] = '0';
+            // Kalamakity
+            (int i, int score) min = (-1, int.MaxValue);
+            for (var i = 0; i < integers.Length; i++) {
+                if (integers[i] != '0') {
+                    continue;
+                }
+                integers[i] = '1';
+                int score = OneScore();
+                if (score < min.score) {
+                    min = (i, score);
+                }
+                integers[i] = '0';
+            }
+            integers[min.i] = '1';
+        }
+    }
 
-    int CalculateScore() {
+    public int OneScore() {
         var maxOne = int.MinValue;
         var minOne = int.MaxValue;
         for (var i = 0; i < integers.Length; i++) {
             if (minOne == int.MaxValue && integers[i] == '1') {
-                minOne = i + 1;
+                minOne = i;
             }
             if (integers[i] == '1') {
-                maxOne = i + 1;
+                maxOne = i;
             }
         }
         return maxOne - minOne;
     }
 }
 
-#if !ONLINE_JUDGE
 static class Test {
     const string CASES_FILE = "../problems/Test.Cases.txt";
     const string LOG_FILE = "../problems/Test.Log.txt";
@@ -126,4 +157,26 @@ static class Assert {
         }
     }
 }
-#endif
+
+static class Debug {
+    const int TAB_LENGTH = 2;
+
+    public static bool Enabled { get; set; }
+
+    /// Reads the line from Console and also writes it to Console.Error
+    public static string? ReadLine() {
+        string? line = Console.ReadLine();
+        Console.Error.WriteLine(line);
+        return line;
+    }
+
+    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null) {
+        if (!Enabled) {
+            return;
+        }
+        Console.ForegroundColor = color ?? ConsoleColor.Red;
+        var padding = new string(' ', tab * TAB_LENGTH);
+        Console.Error.WriteLine($"{padding}{line}");
+        Console.ResetColor();
+    }
+}
