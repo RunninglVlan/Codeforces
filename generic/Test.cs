@@ -1,26 +1,72 @@
 ﻿using System;
+using System.Diagnostics;
 using System.IO;
 
 static class Test {
-    const string FILE = "test_log.txt";
+    const string CASES_FILE = "Test.Cases.txt";
+    const string LOG_FILE = "Test.Log.txt";
 
-    static TextReader consoleIn = null!;
-    static StringReader stringIn = null!;
+    static readonly TextReader consoleIn = Console.In;
+    public static bool StepEnabled { get; set; }
+    public static string? From { get; set; }
+    public static string? Until { get; set; }
 
-    static Test() => File.WriteAllText(FILE, null);
+    public static void Run(Action<Func<string>> action) {
+        File.WriteAllText(LOG_FILE, null);
+        string cases = File.ReadAllText(CASES_FILE);
+        if (From != null) {
+            cases = cases[cases.IndexOf(From, StringComparison.Ordinal)..];
+        }
+        if (Until != null) {
+            cases = cases[..cases.IndexOf(Until, StringComparison.Ordinal)];
+        }
+        Console.SetIn(new StringReader(cases));
+        var totalTime = 0L;
+        while (Console.In.Peek() != -1) {
+            var stopwatch = Stopwatch.StartNew();
+            try {
+                action(Expected);
+            }
+            finally {
+                long time = stopwatch.ElapsedMilliseconds;
+                totalTime += time;
+                Log($"Test took {time}ms", debug: true);
+            }
+            Log(debug: true);
+        }
+        Log($"All tests took {totalTime}ms", debug: true);
+        return;
 
-    public static void Cases(string cases) {
-        consoleIn = Console.In;
-        Console.SetIn(stringIn = new StringReader(cases));
+        static string Expected() {
+            List<string> lines = [];
+            for (string line; !string.IsNullOrEmpty(line = Console.ReadLine()!);) {
+                lines.Add(line);
+            }
+            return string.Join("\n", lines);
+        }
     }
 
-    public static void ReadLine() {
+    public static void Step() {
+        if (!StepEnabled) {
+            return;
+        }
+        var current = Console.In;
         Console.SetIn(consoleIn);
         Console.ReadLine();
-        Console.SetIn(stringIn);
+        Console.SetIn(current);
     }
 
-    public static void Log(object line) => File.AppendAllText(FILE, $"{line}{Environment.NewLine}");
+    public static void Log(object? line = null, bool debug = false, ConsoleColor? color = null) {
+        File.AppendAllText(LOG_FILE, $"{line}{Environment.NewLine}");
+        if (!debug) {
+            return;
+        }
+        if (color != null) {
+            Console.ForegroundColor = color.Value;
+        }
+        Console.Error.WriteLine(line);
+        Console.ResetColor();
+    }
 }
 
 static class Assert {
